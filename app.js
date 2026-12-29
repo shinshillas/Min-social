@@ -62,7 +62,6 @@ async function saveData(key, data) {
 async function syncFromCloud() {
   try {
     let changed = false;
-    const freshCloud = {};
 
     for (let i = 0; i < CLOUD_KEYS.length; i++) {
       const key = CLOUD_KEYS[i];
@@ -71,10 +70,9 @@ async function syncFromCloud() {
 
       const data = await res.json();
       if (data !== undefined && data !== null) {
-        freshCloud[key] = data;
         const freshStr = JSON.stringify(data);
-        if (ramCache[key] !== freshStr) {
-          ramCache[key] = freshStr;
+        if (sessionStorage.getItem(key) !== freshStr) {
+          sessionStorage.setItem(key, freshStr);
           changed = true;
         }
       }
@@ -83,45 +81,11 @@ async function syncFromCloud() {
     if (changed) {
       const oldPmCount = sealedEnvelopes.length;
 
-      if (freshCloud.min_users) users = freshCloud.min_users;
-      if (freshCloud.min_posts) posts = Object.values(freshCloud.min_posts);
-      if (freshCloud.min_pm) sealedEnvelopes = Object.values(freshCloud.min_pm);
-      if (freshCloud.min_friends) friendLinks = Object.values(freshCloud.min_friends);
-      if (freshCloud.min_groups) groups = freshCloud.min_groups;
-
-      if (sealedEnvelopes.length > oldPmCount && currentUser && sessionStorage.getItem('min_priv_jwk')) {
-        const newEnvelopes = sealedEnvelopes.slice(oldPmCount);
-        const myTags = new Set();
-
-        for (const uname of Object.keys(users)) {
-          if (uname === currentUser) continue;
-          const ch = await getSharedChannelCrypto(uname);
-          if (ch) myTags.add(ch.blindChannelTag);
-        }
-
-        const hasIncomingForMe = newEnvelopes.some(env => myTags.has(env.tag));
-        if (hasIncomingForMe && !window._justSentPm) {
-          playNotificationSound();
-        }
-      }
-    }
-
-    return changed;
-  } catch (e) {
-    return false;
-  }
-}
-
-
-
-    if (changed) {
-      const oldPmCount = sealedEnvelopes.length;
-
-      users = JSON.parse(localStorage.getItem('min_users')) || {};
-      posts = Object.values(JSON.parse(localStorage.getItem('min_posts')) || []);
-      sealedEnvelopes = Object.values(JSON.parse(localStorage.getItem('min_pm')) || []);
-      friendLinks = Object.values(JSON.parse(localStorage.getItem('min_friends')) || []);
-      groups = JSON.parse(localStorage.getItem('min_groups')) || {};
+      users = JSON.parse(sessionStorage.getItem('min_users')) || {};
+      posts = Object.values(JSON.parse(sessionStorage.getItem('min_posts')) || []);
+      sealedEnvelopes = Object.values(JSON.parse(sessionStorage.getItem('min_pm')) || []);
+      friendLinks = Object.values(JSON.parse(sessionStorage.getItem('min_friends')) || []);
+      groups = JSON.parse(sessionStorage.getItem('min_groups')) || {};
 
       // Звук при входящем сообщении
       if (sealedEnvelopes.length > oldPmCount && currentUser && sessionStorage.getItem('min_priv_jwk')) {
@@ -146,6 +110,7 @@ async function syncFromCloud() {
     return false;
   }
 }
+
 
 setInterval(async () => {
   if (!currentUser || !sessionStorage.getItem('min_priv_jwk')) return;
