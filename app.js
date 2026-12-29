@@ -382,6 +382,52 @@ async function findActivePeers() {
     }
     return activePeers;
 }
+// === СТАТУС "ПЕЧАТАЕТ..." В РЕАЛЬНОМ ВРЕМЕНИ (ЧЕРЕЗ FIREBASE) ===
+let lastTypingSentAt = 0;
+
+async function sendTypingSignal(peerUsername) {
+  const now = Date.now();
+  // Отправляем сигнал не чаще одного раза в 1.5 секунды, чтобы не спамить запросами
+  if (now - lastTypingSentAt < 1500) return;
+  lastTypingSentAt = now;
+
+  const channel = await getSharedChannelCrypto(peerUsername);
+  if (!channel) return;
+
+  try {
+    await fetch(`${FIREBASE_URL}/min_typing/${channel.blindChannelTag}/${currentUser}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(now)
+    });
+  } catch (e) {}
+}
+
+async function clearTypingSignal(peerUsername) {
+  const channel = await getSharedChannelCrypto(peerUsername);
+  if (!channel) return;
+  lastTypingSentAt = 0;
+  try {
+    await fetch(`${FIREBASE_URL}/min_typing/${channel.blindChannelTag}/${currentUser}.json`, {
+      method: 'DELETE'
+    });
+  } catch (e) {}
+}
+
+async function checkPeerIsTyping(peerUsername) {
+  const channel = await getSharedChannelCrypto(peerUsername);
+  if (!channel) return false;
+  try {
+    const res = await fetch(`${FIREBASE_URL}/min_typing/${channel.blindChannelTag}/${peerUsername}.json?t=${Date.now()}`);
+    if (!res.ok) return false;
+    const timestamp = await res.json();
+    // Считаем, что человек печатает, если последний сигнал был не позже 3.5 секунд назад
+    return typeof timestamp === 'number' && (Date.now() - timestamp) < 3500;
+  } catch (e) {
+    return false;
+  }
+}
+
 
 async function saveEncryptedPrivateData(storageKey, dataObj) {
     const rawMaster = sessionStorage.getItem('min_master_raw');
