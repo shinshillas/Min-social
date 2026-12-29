@@ -25,12 +25,23 @@ function playNotificationSound() {
 }
 
 // --- СИНХРОНИЗАЦИЯ С FIREBASE ---
-async function saveData(key, data) {
+function safeSetLocalCache(key, jsonStr) {
   try {
-    localStorage.setItem(key, JSON.stringify(data));
+    localStorage.setItem(key, jsonStr);
   } catch (e) {
-    alert('Локальный кэш переполнен!');
+    // Если кэш браузера забит картинками (лимит 5 МБ) — чистим кэш постов и ленты
+    ['min_feed_items', 'min_posts', 'min_pm'].forEach(k => localStorage.removeItem(k));
+    try {
+      localStorage.setItem(key, jsonStr);
+    } catch (e2) {}
   }
+}
+
+// Хранилище в оперативной памяти вкладки (уничтожается при закрытии вкладки)
+const ramCache = {};
+
+async function saveData(key, data) {
+  ramCache[key] = JSON.stringify(data);
 
   if (CLOUD_KEYS.includes(key)) {
     try {
@@ -48,6 +59,7 @@ async function saveData(key, data) {
 async function syncFromCloud() {
   try {
     let changed = false;
+    const freshCloud = {};
 
     for (let i = 0; i < CLOUD_KEYS.length; i++) {
       const key = CLOUD_KEYS[i];
@@ -56,13 +68,48 @@ async function syncFromCloud() {
 
       const data = await res.json();
       if (data !== undefined && data !== null) {
+        freshCloud[key] = data;
         const freshStr = JSON.stringify(data);
-        if (localStorage.getItem(key) !== freshStr) {
-          localStorage.setItem(key, freshStr);
+        if (ramCache[key] !== freshStr) {
+          ramCache[key] = freshStr;
           changed = true;
         }
       }
     }
+
+    if (changed) {
+      const oldPmCount = sealedEnvelopes.length;
+
+      if (freshCloud.min_users) users = freshCloud.min_users;
+      if (freshCloud.min_posts) posts = Object.values(freshCloud.min_posts);
+      if (freshCloud.min_pm) sealedEnvelopes = Object.values(freshCloud.min_pm);
+      if (freshCloud.min_friends) friendLinks = Object.values(freshCloud.min_friends);
+      if (freshCloud.min_groups) groups = freshCloud.min_groups;
+
+      if (sealedEnvelopes.length > oldPmCount && currentUser && sessionStorage.getItem('min_priv_jwk')) {
+        const newEnvelopes = sealedEnvelopes.slice(oldPmCount);
+        const myTags = new Set();
+
+        for (const uname of Object.keys(users)) {
+          if (uname === currentUser) continue;
+          const ch = await getSharedChannelCrypto(uname);
+          if (ch) myTags.add(ch.blindChannelTag);
+        }
+
+        const hasIncomingForMe = newEnvelopes.some(env => myTags.has(env.tag));
+        if (hasIncomingForMe && !window._justSentPm) {
+          playNotificationSound();
+        }
+      }
+    }
+
+    return changed;
+  } catch (e) {
+    return false;
+  }
+}
+
+
 
     if (changed) {
       const oldPmCount = sealedEnvelopes.length;
@@ -98,12 +145,12 @@ async function syncFromCloud() {
 }
 
 setInterval(async () => {
+  if (!currentUser || !sessionStorage.getItem('min_priv_jwk')) return;
   const updated = await syncFromCloud();
   if (updated) {
-    if (currentUser && users[currentUser] && users[currentUser].isBanned && currentUser !== 'min') {
+    if (users[currentUser] && users[currentUser].isBanned && currentUser !== 'min') {
       alert('Ваш аккаунт заблокирован администратором @min.');
-      sessionStorage.clear();
-      window.location.href = 'index.html';
+      logout();
       return;
     }
     if (typeof window.onCloudSyncUpdate === 'function') {
@@ -415,8 +462,10 @@ function requireAuth() {
 
 function logout() {
   sessionStorage.clear();
+  CLOUD_KEYS.forEach(key => localStorage.removeItem(key));
   window.location.href = 'index.html';
 }
+
 
 function normalizeUsername(raw) {
   return raw.trim().toLowerCase().replace(/^@+/, '');
