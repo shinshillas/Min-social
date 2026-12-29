@@ -1,5 +1,5 @@
 // === ОБЛАЧНАЯ БАЗА FIREBASE ДЛЯ MIN ===
-const FIREBASE_URL = 'https://firebasedatabase.app';
+const FIREBASE_URL = 'https://min-social-be38c-default-rtdb.europe-west1.firebasedatabase.app/';
 const CLOUD_KEYS = ['min_users', 'min_posts', 'min_pm', 'min_friends', 'min_groups', 'min_feed_items'];
 
 const enc = new TextEncoder();
