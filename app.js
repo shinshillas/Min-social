@@ -7,11 +7,13 @@ const enc = new TextEncoder();
 const dec = new TextDecoder();
 const hasSubtle = !!(window.crypto && window.crypto.subtle);
 
-let users = JSON.parse(localStorage.getItem('min_users')) || {};
-let posts = Object.values(JSON.parse(localStorage.getItem('min_posts')) || []);
-let sealedEnvelopes = Object.values(JSON.parse(localStorage.getItem('min_pm')) || []);
-let friendLinks = Object.values(JSON.parse(localStorage.getItem('min_friends')) || []);
-let groups = JSON.parse(localStorage.getItem('min_groups')) || {};
+// Используем sessionStorage (живёт только пока открыта вкладка, в localStorage ничего не пишет)
+let users = JSON.parse(sessionStorage.getItem('min_users')) || {};
+let posts = Object.values(JSON.parse(sessionStorage.getItem('min_posts')) || []);
+let sealedEnvelopes = Object.values(JSON.parse(sessionStorage.getItem('min_pm')) || []);
+let friendLinks = Object.values(JSON.parse(sessionStorage.getItem('min_friends')) || []);
+let groups = JSON.parse(sessionStorage.getItem('min_groups')) || {};
+
 
 let currentUser = sessionStorage.getItem('min_current_user') || null;
 let sessionPrivateKey = null;
@@ -41,7 +43,9 @@ function safeSetLocalCache(key, jsonStr) {
 const ramCache = {};
 
 async function saveData(key, data) {
-  ramCache[key] = JSON.stringify(data);
+  try {
+    sessionStorage.setItem(key, JSON.stringify(data));
+  } catch (e) {}
 
   if (CLOUD_KEYS.includes(key)) {
     try {
@@ -55,7 +59,6 @@ async function saveData(key, data) {
     }
   }
 }
-
 async function syncFromCloud() {
   try {
     let changed = false;
