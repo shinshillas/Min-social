@@ -38,7 +38,7 @@
               <a onclick="clearPmFile()" style="color: #b00; margin-left: 5px;">[убрать]</a>
             </div>
             <div style="display: flex; gap: 8px;">
-              <textarea id="pm-input" rows="2" style="margin: 0; resize: none;" placeholder="Введите Ваше сообщение..." onkeypress="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendPrivateMessage(); }"></textarea>
+              <textarea id="pm-input" rows="2" style="margin: 0; resize: none;" placeholder="Введите Ваше сообщение..." oninput="handleTypingInput()" onkeypress="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendPrivateMessage(); }"></textarea>
               <div style="display: flex; flex-direction: column; gap: 4px;">
                 <button type="button" class="vk-btn" onclick="sendPrivateMessage()">Отправить</button>
                 <label style="color: var(--vk-link); cursor: pointer; text-align: center;">
@@ -143,7 +143,7 @@
 
         const peerObj = users[activePeer];
         document.getElementById('chat-header-title').innerHTML =
-          `Сквозной E2EE-чат с <a href="profile.html?u=${activePeer}">${escapeHTML(peerObj.fullName)}</a> (Sealed Sender 🔒)`;
+            `Сквозной E2EE-чат с <a href="profile.html?u=${activePeer}">${escapeHTML(peerObj.fullName)}</a> (Sealed Sender 🔒)<span id="typing-status"></span>`;
         inputPanel.style.display = 'block';
 
         const dialogMsgs = await decryptDialogWith(activePeer);
