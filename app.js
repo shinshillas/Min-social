@@ -775,6 +775,39 @@ if (typeof currentUser !== 'undefined' && currentUser && appSettings && appSetti
     resetIdle();
 }
 
+async function syncFromCloud() {
+  try {
+    let changed = false;
+
+    for (let i = 0; i < CLOUD_KEYS.length; i++) {
+      const key = CLOUD_KEYS[i];
+      const res = await fetch(`${FIREBASE_URL}/${key}.json?t=${Date.now()}`);
+      if (!res.ok) continue;
+
+      const data = await res.json();
+      if (data !== undefined && data !== null) {
+        const freshStr = JSON.stringify(data);
+        if (localStorage.getItem(key) !== freshStr) {
+          localStorage.setItem(key, freshStr);
+          changed = true;
+        }
+      }
+    }
+
+    if (changed) {
+      users = JSON.parse(localStorage.getItem('min_users')) || {};
+      posts = JSON.parse(localStorage.getItem('min_posts')) || [];
+      sealedEnvelopes = JSON.parse(localStorage.getItem('min_pm')) || [];
+      friendLinks = JSON.parse(localStorage.getItem('min_friends')) || [];
+      groups = JSON.parse(localStorage.getItem('min_groups')) || {};
+    }
+    return changed;
+  } catch (e) {
+    return false;
+  }
+}
+
+
 window.addEventListener('DOMContentLoaded', applyAppSettings);
 
 
