@@ -28,22 +28,26 @@ function playNotificationSound() {
 
 // --- СИНХРОНИЗАЦИЯ С FIREBASE ---
 async function saveData(key, data) {
+  if (!data || (typeof data === 'object' && Object.keys(data).length === 0)) return;
+
+  if (CLOUD_KEYS.includes(key)) {
+    const method = (key === 'min_users') ? 'PATCH' : 'PUT';
+    const res = await fetch(`${FIREBASE_URL}/${key}.json`, {
+      method: method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+
+    if (!res.ok) {
+      throw new Error('Сервер отклонил запись (возможно, юзернейм уже занят)');
+    }
+  }
+
   try {
     sessionStorage.setItem(key, JSON.stringify(data));
   } catch (e) {}
-
-  if (CLOUD_KEYS.includes(key)) {
-    try {
-      await fetch(`${FIREBASE_URL}/${key}.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-    } catch (err) {
-      console.warn('Ошибка синхронизации с Firebase:', err);
-    }
-  }
 }
+
 
 async function syncFromCloud() {
   try {
