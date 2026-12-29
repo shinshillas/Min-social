@@ -220,7 +220,7 @@
 
                     const scoreClass = totalScore > 0 ? 'score-pos' : (totalScore < 0 ? 'score-neg' : 'score-zero');
                     const scoreText = totalScore > 0 ? `+${totalScore}` : `${totalScore}`;
-                    const canDelete = p.author === currentUser || viewedUsername === currentUser;
+                     const canDelete = p.author === currentUser || viewedUsername === currentUser || (typeof isAdmin === 'function' && isAdmin());
 
                     let repostHTML = '';
                     if (p.repostOf) {
