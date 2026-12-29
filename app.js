@@ -271,18 +271,6 @@ function padPayload(jsonStr) {
 
 // --- ЛИЧНЫЕ СООБЩЕНИЯ И СТАТУС НАБОРА ---
 async function encryptAndSealMessage(toUsername, text, imageB64) {
-  // Быстро обновляем только ветку сообщений вместо всей базы
-  try {
-    const res = await fetch(`${FIREBASE_URL}/min_pm.json?t=${Date.now()}`);
-    if (res.ok) {
-      const freshPm = await res.json();
-      if (freshPm) sealedEnvelopes = Object.values(freshPm);
-    }
-  } catch (e) {}
-
-  const channel = await getSharedChannelCrypto(toUsername);
-  if (!channel) throw new Error('Ключи не инициализированы');
-
   const channel = await getSharedChannelCrypto(toUsername);
   if (!channel) throw new Error('Ключи не инициализированы');
 
@@ -290,25 +278,37 @@ async function encryptAndSealMessage(toUsername, text, imageB64) {
   const padded = padPayload(JSON.stringify({ sender: currentUser, text, image: imageB64, time: coarseTime }));
   const iv = crypto.getRandomValues(new Uint8Array(12));
 
+  let envelope;
   if (channel.isFallback) {
-    sealedEnvelopes.push({
+    envelope = {
       tag: channel.blindChannelTag,
       iv: bufToB64(iv),
       blob: bufToB64(fallbackXorStream(enc.encode(padded), channel.chatAesKey + bufToB64(iv)))
-    });
+    };
   } else {
     const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, channel.chatAesKey, enc.encode(padded));
-    sealedEnvelopes.push({
+    envelope = {
       tag: channel.blindChannelTag,
       iv: bufToB64(iv),
       blob: bufToB64(cipherBuf)
-    });
+    };
   }
+
+  // Добавляем локально сразу для мгновенного отображения
+  sealedEnvelopes.push(envelope);
+  localStorage.setItem('min_pm', JSON.stringify(sealedEnvelopes));
 
   window._justSentPm = true;
   setTimeout(() => { window._justSentPm = false; }, 4000);
-  await saveData('min_pm', sealedEnvelopes);
+
+  // Отправляем в Firebase только ОДИН новый конверт методом POST (занимает доли секунды)
+  await fetch(`${FIREBASE_URL}/min_pm.json`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(envelope)
+  });
 }
+
 
 async function decryptDialogWith(peerUsername) {
   const channel = await getSharedChannelCrypto(peerUsername);
