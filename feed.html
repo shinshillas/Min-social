@@ -541,9 +541,9 @@
                </a>`
                         : '';
 
-                    const commentsHTML = toggleBtnHTML + visibleComments.map(c => {
-                        const cAuthor = users[c.author] || { fullName: c.author };
-                        const canDelComm = c.author === currentUser || item.author === currentUser;
+              const commentsHTML = toggleBtnHTML + visibleComments.map(c => {
+                const cAuthor = users[c.author] || { fullName: c.author };
+                const canDelComm = c.author === currentUser || item.author === currentUser || (typeof isAdmin === 'function' && isAdmin());
                         return `
               <div class="comment-item">
                 <a href="profile.html?u=${c.author}" class="post-mini-ava" style="width: 26px; height: 26px; font-size: 11px;">
