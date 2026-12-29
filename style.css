@@ -524,6 +524,16 @@ body.theme-ruby .page-header,
 body.theme-ruby .vk-header-bar {
   background: #f5ebed;
 }
+/* Синие подчёркнутые ссылки в сообщениях и постах */
+.chat-auto-link {
+  color: #2b587a !important;
+  text-decoration: underline !important;
+  word-break: break-all;
+}
+.chat-auto-link:hover {
+  color: #193b54 !important;
+}
+
 
 
 
