@@ -16,8 +16,7 @@ let groups = JSON.parse(localStorage.getItem('min_groups')) || {};
 let currentUser = sessionStorage.getItem('min_current_user') || null;
 let sessionPrivateKey = null;
 
-// Звук уведомления (положи zvuk-aski.mp3 в корень рядом с index.html)
-const notificationSound = new Audio('zvuk-aski.mp3');
+const notificationSound = new Audio('MinNotification.mp3');
 function playNotificationSound() {
   try {
     notificationSound.currentTime = 0;
