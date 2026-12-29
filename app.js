@@ -545,7 +545,7 @@ function processImage(fileInput, maxW, callback) {
       canvas.width = img.width > maxW ? maxW : img.width;
       canvas.height = img.width > maxW ? img.height * scale : img.height;
       canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-      callback(canvas.toDataURL('image/jpeg', 0.75));
+      callback(canvas.toDataURL('image/jpeg', 0.6));
     };
     img.src = e.target.result;
   };
