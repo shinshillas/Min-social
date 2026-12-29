@@ -529,6 +529,9 @@ function renderLayout(activePage) {
       </ul>
     `;
     }
+      if (typeof applyAppSettings === 'function') {
+    applyAppSettings();
+  }
 }
 
 function getAvatarHTML(username, isLarge = false) {
