@@ -234,7 +234,7 @@
 
         const isTyping = await checkPeerIsTyping(activePeer);
         if (isTyping) {
-          statusEl.innerHTML = `<span class="typing-indicator">✍️ печатает<span class="typing-dots"></span></span>`;
+          statusEl.innerHTML = `<span class="typing-indicator">печатает...<span class="typing-dots"></span></span>`;
         } else {
           statusEl.innerHTML = '';
         }
