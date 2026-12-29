@@ -493,37 +493,51 @@ function getAvatarHTML(username, isLarge = false) {
 }
 
 function processImage(fileInput, maxW, callback) {
-    const file = fileInput.files[0];
-    if (!file) return callback(null);
+  const file = fileInput.files[0];
+  if (!file) return callback(null);
 
+  // Если загружен GIF — сохраняем как есть, чтобы работала анимация
+  if (file.type === 'image/gif') {
     const reader = new FileReader();
-    reader.onload = function (e) {
-        const img = new Image();
-        img.onload = function () {
-            const canvas = document.createElement('canvas');
-            const scale = maxW / img.width;
-            canvas.width = img.width > maxW ? maxW : img.width;
-            canvas.height = img.width > maxW ? img.height * scale : img.height;
-
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            callback(canvas.toDataURL('image/jpeg', 0.75));
-        };
-        img.src = e.target.result;
-    };
+    reader.onload = (e) => callback(e.target.result);
     reader.readAsDataURL(file);
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      const scale = maxW / img.width;
+      canvas.width = img.width > maxW ? maxW : img.width;
+      canvas.height = img.width > maxW ? img.height * scale : img.height;
+
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      callback(canvas.toDataURL('image/jpeg', 0.75));
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
 }
 
 function escapeHTML(str) {
-    if (!str) return '';
-    return String(str).replace(/[&<>'"]/g, tag => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        "'": '&#39;',
-        '"': '&quot;'
-    }[tag]));
+  if (!str) return '';
+  return String(str).replace(/[&<>'"]/g, tag => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+  }[tag]));
 }
+
+// Безопасное форматирование текста: экранирует HTML и делает ссылки синими кликабельными
+function formatTextWithLinks(str) {
+  const escaped = escapeHTML(str);
+  return escaped.replace(
+    /(https?:\/\/[^\s<]+)/g,
+    '<a href="$1" target="_blank" rel="noopener noreferrer" class="chat-auto-link">$1</a>'
+  );
+}
+
 
 
 
