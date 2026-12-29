@@ -7,41 +7,26 @@ const enc = new TextEncoder();
 const dec = new TextDecoder();
 const hasSubtle = !!(window.crypto && window.crypto.subtle);
 
-// Используем sessionStorage (живёт только пока открыта вкладка, в localStorage ничего не пишет)
+// Храним только в sessionStorage (исчезает при закрытии вкладки, localStorage остаётся чистым)
 let users = JSON.parse(sessionStorage.getItem('min_users')) || {};
 let posts = Object.values(JSON.parse(sessionStorage.getItem('min_posts')) || []);
 let sealedEnvelopes = Object.values(JSON.parse(sessionStorage.getItem('min_pm')) || []);
 let friendLinks = Object.values(JSON.parse(sessionStorage.getItem('min_friends')) || []);
 let groups = JSON.parse(sessionStorage.getItem('min_groups')) || {};
 
-
 let currentUser = sessionStorage.getItem('min_current_user') || null;
 let sessionPrivateKey = null;
 
-const notificationSound = new Audio('MinNotification.mp3');
+// Звук уведомления
+const notificationSound = new Audio('zvuk-aski.mp3');
 function playNotificationSound() {
   try {
     notificationSound.currentTime = 0;
-    notificationSound.play().catch(err => console.warn('Звук заблокирован до первого клика:', err));
+    notificationSound.play().catch(() => {});
   } catch (e) {}
 }
 
 // --- СИНХРОНИЗАЦИЯ С FIREBASE ---
-function safeSetLocalCache(key, jsonStr) {
-  try {
-    localStorage.setItem(key, jsonStr);
-  } catch (e) {
-    // Если кэш браузера забит картинками (лимит 5 МБ) — чистим кэш постов и ленты
-    ['min_feed_items', 'min_posts', 'min_pm'].forEach(k => localStorage.removeItem(k));
-    try {
-      localStorage.setItem(key, jsonStr);
-    } catch (e2) {}
-  }
-}
-
-// Хранилище в оперативной памяти вкладки (уничтожается при закрытии вкладки)
-const ramCache = {};
-
 async function saveData(key, data) {
   try {
     sessionStorage.setItem(key, JSON.stringify(data));
@@ -59,6 +44,7 @@ async function saveData(key, data) {
     }
   }
 }
+
 async function syncFromCloud() {
   try {
     let changed = false;
@@ -72,7 +58,9 @@ async function syncFromCloud() {
       if (data !== undefined && data !== null) {
         const freshStr = JSON.stringify(data);
         if (sessionStorage.getItem(key) !== freshStr) {
-          sessionStorage.setItem(key, freshStr);
+          try {
+            sessionStorage.setItem(key, freshStr);
+          } catch (e) {}
           changed = true;
         }
       }
@@ -111,7 +99,6 @@ async function syncFromCloud() {
   }
 }
 
-
 setInterval(async () => {
   if (!currentUser || !sessionStorage.getItem('min_priv_jwk')) return;
   const updated = await syncFromCloud();
@@ -126,6 +113,7 @@ setInterval(async () => {
     }
   }
 }, 3000);
+
 
 // --- ПРАВА АДМИНИСТРАТОРА (@min) ---
 function isAdmin() {
