@@ -193,21 +193,37 @@
         document.getElementById('pm-file-preview').style.display = 'none';
       };
 
+      let isSendingPm = false;
+
       window.sendPrivateMessage = function() {
-        if (!activePeer) return;
+        if (!activePeer || isSendingPm) return;
+
         const input = document.getElementById('pm-input');
         const fileInput = document.getElementById('pm-image');
         const text = input.value.trim();
         if (!text && !fileInput.files[0]) return;
 
+        // Блокируем повторную отправку и сразу очищаем поле
+        isSendingPm = true;
+        input.value = '';
+        if (typeof clearTypingSignal === 'function') clearTypingSignal(activePeer);
+
         processImage(fileInput, 550, async (base64Img) => {
-          await encryptAndSealMessage(activePeer, text, base64Img);
-          input.value = '';
-          clearPmFile();
-          await renderDialogs();
-          await renderMessages();
+          try {
+            clearPmFile();
+            await encryptAndSealMessage(activePeer, text, base64Img);
+            await renderDialogs();
+            await renderMessages();
+          } catch (err) {
+            alert('Ошибка отправки: ' + err.message);
+            input.value = text; // Возвращаем текст только если произошёл сбой
+          } finally {
+            isSendingPm = false;
+            input.focus();
+          }
         });
       };
+
 
       window.onCloudSyncUpdate = async function() {
         await renderDialogs();
