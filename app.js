@@ -541,6 +541,7 @@ function formatTextWithLinks(str) {
 
 
 
+
 // === ЕДИНЫЙ МОДУЛЬ НАСТРОЕК, ТЕМ И АВТОПЕРЕВОДА ===
 var appSettings = JSON.parse(localStorage.getItem('min_settings')) || {
     theme: 'classic',
