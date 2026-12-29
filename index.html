@@ -127,7 +127,35 @@
           isBanned: false
         };
 
-        await saveData('min_users', users);
+                const newUserObj = {
+          username: uname,
+          salt: salt,
+          authHash: authHash,
+          publicJwk: publicJwk,
+          encryptedPrivateKey: encryptedPrivateKey,
+          fullName: fullName,
+          status: uname === 'min' ? 'Администратор сети min 🛡️' : 'Защищённый профиль min 🔒',
+          birthday: 'Не указан',
+          city: 'Не указан',
+          about: 'Информация не заполнена',
+          avatar: null,
+          isBanned: false
+        };
+
+        const regRes = await fetch(`${FIREBASE_URL}/min_users/${uname}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newUserObj)
+        });
+
+        if (!regRes.ok) {
+          errEl.style.color = '#b00';
+          errEl.textContent = '✖ Ошибка: юзернейм @' + uname + ' уже занят в базе!';
+          return;
+        }
+
+        users[uname] = newUserObj;
+        sessionStorage.setItem('min_users', JSON.stringify(users));
         sessionStorage.setItem('min_current_user', uname);
         window.location.replace('profile.html');
       } catch (err) {
