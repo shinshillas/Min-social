@@ -339,9 +339,12 @@ async function encryptAndSealMessage(toUsername, text, imageB64) {
             blob: bufToB64(cipherBuf)
         });
     }
+  window._justSentPm = true;
+  setTimeout(() => { window._justSentPm = false; }, 4000);
 
-    saveData('min_pm', sealedEnvelopes);
+  saveData('min_pm', sealedEnvelopes);
 }
+
 
 async function decryptDialogWith(peerUsername) {
     const channel = await getSharedChannelCrypto(peerUsername);
