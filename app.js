@@ -18,7 +18,7 @@ let currentUser = sessionStorage.getItem('min_current_user') || null;
 let sessionPrivateKey = null;
 
 // Звук уведомления
-const notificationSound = new Audio('zvuk-aski.mp3');
+const notificationSound = new Audio('MinNotification.mp3');
 function playNotificationSound() {
   try {
     notificationSound.currentTime = 0;
