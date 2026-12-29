@@ -28,13 +28,13 @@
       const activeGroupId = params.get('g');
 
       if (activeGroupId && groups[activeGroupId]) {
-        renderSingleGroup(activeGroupId);
+        SingleGroup(activeGroupId);
       } else {
-        renderGroupsCatalog();
+        GroupsCatalog();
       }
 
       // 1. КАТАЛОГ ГРУПП И СОЗДАНИЕ НОВОЙ
-      function renderGroupsCatalog() {
+      function GroupsCatalog() {
         const main = document.getElementById('groups-main');
         const allGroups = Object.values(groups);
 
@@ -173,15 +173,20 @@
 
         g.posts.forEach(p => {
           const authorObj = users[p.author] || { fullName: p.author };
+          const canDelGroupPost = p.author === currentUser || g.owner === currentUser || (typeof isAdmin === 'function' && isAdmin());
+
           const div = document.createElement('div');
           div.className = 'wall-post';
           div.innerHTML = `
             <a href="profile.html?u=${p.author}" class="post-mini-ava">${getAvatarHTML(p.author)}</a>
             <div class="post-body">
               <div style="font-weight: bold;"><a href="profile.html?u=${p.author}">${escapeHTML(authorObj.fullName)}</a></div>
-              ${p.text ? `<div style="margin: 4px 0; white-space: pre-wrap;">${escapeHTML(p.text)}</div>` : ''}
+              ${p.text ? `<div style="margin: 4px 0; white-space: pre-wrap;">${formatTextWithLinks(p.text)}</div>` : ''}
               ${p.image ? `<img src="${p.image}" class="post-img">` : ''}
-              <div class="post-footer"><span>${p.time}</span></div>
+              <div class="post-footer">
+                <span>${p.time}</span>
+                ${canDelGroupPost ? ` | <a onclick="deleteGroupPost('${gId}', ${p.id})">удалить</a>` : ''}
+              </div>
             </div>
           `;
           wallEl.appendChild(div);
