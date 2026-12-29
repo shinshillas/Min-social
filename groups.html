@@ -194,22 +194,106 @@
       }
 
       window.publishGroupPost = function(gId) {
-        const text = document.getElementById('grp-post-text').value.trim();
-        const fileInput = document.getElementById('grp-post-img');
+        const text = document.getElementById('g-post-text').value.trim();
+        const fileInput = document.getElementById('g-post-img');
         if (!text && !fileInput.files[0]) return;
 
-        processImage(fileInput, 550, (base64Img) => {
+        processImage(fileInput, 500, async (base64Img) => {
           groups[gId].posts.unshift({
             id: Date.now(),
             author: currentUser,
             text: text,
             image: base64Img,
-            time: new Date().toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+            time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
           });
-          saveData('min_groups', groups);
+          await saveData('min_groups', groups);
           renderSingleGroup(gId);
         });
       };
+
+      window.deleteGroupPost = async function(gId, postId) {
+        if (!groups[gId]) return;
+        groups[gId].posts = groups[gId].posts.filter(p => p.id !== postId);
+        await saveData('min_groups', groups);
+        renderSingleGroup(gId);
+      };
+
+      function renderSingleGroup(gId) {
+        const g = groups[gId];
+        if (!g) {
+          window.location.href = 'groups.html';
+          return;
+        }
+
+        document.getElementById('list-view').style.display = 'none';
+        document.getElementById('single-view').style.display = 'block';
+
+        const isMember = g.members.includes(currentUser);
+        document.getElementById('g-title').textContent = g.name;
+        document.getElementById('g-desc').textContent = g.desc;
+        document.getElementById('g-owner').textContent = '@' + g.owner;
+        document.getElementById('g-members-count').textContent = g.members.length;
+
+        const btn = document.getElementById('g-join-btn');
+        btn.textContent = isMember ? 'Выйти из группы' : 'Вступить';
+        btn.className = isMember ? 'vk-btn-gray' : 'vk-btn';
+        btn.onclick = async () => {
+          if (isMember) {
+            g.members = g.members.filter(m => m !== currentUser);
+          } else {
+            g.members.push(currentUser);
+          }
+          await saveData('min_groups', groups);
+          renderSingleGroup(gId);
+        };
+
+        document.getElementById('g-post-form').style.display = isMember ? 'block' : 'none';
+        document.getElementById('g-not-member-msg').style.display = isMember ? 'none' : 'block';
+
+        const wallEl = document.getElementById('g-wall-posts');
+        wallEl.innerHTML = '';
+
+        if (!g.posts || g.posts.length === 0) {
+          wallEl.innerHTML = '<div style="padding: 20px; text-align: center; color: #777;">На стене группы пока нет записей.</div>';
+          return;
+        }
+
+        g.posts.forEach(p => {
+          const authorObj = users[p.author] || { fullName: p.author };
+          const canDelGroupPost = p.author === currentUser || g.owner === currentUser || (typeof isAdmin === 'function' && isAdmin());
+          const formattedText = p.text ? (typeof formatTextWithLinks === 'function' ? formatTextWithLinks(p.text) : escapeHTML(p.text)) : '';
+
+          const div = document.createElement('div');
+          div.className = 'wall-post';
+          div.innerHTML = `
+            <a href="profile.html?u=${p.author}" class="post-mini-ava">${getAvatarHTML(p.author)}</a>
+            <div class="post-body">
+              <div style="font-weight: bold;"><a href="profile.html?u=${p.author}">${escapeHTML(authorObj.fullName)}</a></div>
+              ${formattedText ? `<div style="margin: 4px 0; white-space: pre-wrap;">${formattedText}</div>` : ''}
+              ${p.image ? `<img src="${p.image}" class="post-img">` : ''}
+              <div class="post-footer">
+                <span>${p.time}</span>
+                ${canDelGroupPost ? ` | <a onclick="deleteGroupPost('${gId}', ${p.id})">удалить</a>` : ''}
+              </div>
+            </div>
+          `;
+          wallEl.appendChild(div);
+        });
+      }
+
+      window.onCloudSyncUpdate = function() {
+        if (groupId && groups[groupId]) {
+          renderSingleGroup(groupId);
+        } else {
+          renderGroupList();
+        }
+      };
+
+      if (groupId && groups[groupId]) {
+        renderSingleGroup(groupId);
+      } else {
+        renderGroupList();
+      }
     }
   </script>
 </body>
