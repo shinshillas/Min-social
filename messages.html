@@ -213,6 +213,33 @@
         await renderDialogs();
         if (activePeer) await renderMessages();
       };
+            window.handleTypingInput = function() {
+        if (activePeer && document.getElementById('pm-input').value.trim().length > 0) {
+          sendTypingSignal(activePeer);
+        }
+      };
+
+      // Сбрасываем статус "печатает", как только сообщение отправлено
+      const origSend = window.sendPrivateMessage;
+      window.sendPrivateMessage = function() {
+        if (activePeer) clearTypingSignal(activePeer);
+        origSend();
+      };
+
+      // Проверяем статус набора собеседника каждые 1.2 секунды
+      setInterval(async () => {
+        if (!activePeer) return;
+        const statusEl = document.getElementById('typing-status');
+        if (!statusEl) return;
+
+        const isTyping = await checkPeerIsTyping(activePeer);
+        if (isTyping) {
+          statusEl.innerHTML = `<span class="typing-indicator">✍️ печатает<span class="typing-dots"></span></span>`;
+        } else {
+          statusEl.innerHTML = '';
+        }
+      }, 1200);
+
 
       await renderDialogs();
       if (activePeer) await renderMessages();
