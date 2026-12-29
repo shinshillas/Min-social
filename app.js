@@ -856,6 +856,53 @@ async function syncFromCloud() {
     }
 
     if (changed) {
+      const oldPmCount = sealedEnvelopes.length;
+
+      users = JSON.parse(localStorage.getItem('min_users')) || {};
+      posts = Object.values(JSON.parse(localStorage.getItem('min_posts')) || []);
+      sealedEnvelopes = Object.values(JSON.parse(localStorage.getItem('min_pm')) || []);
+      friendLinks = Object.values(JSON.parse(localStorage.getItem('min_friends')) || []);
+      groups = JSON.parse(localStorage.getItem('min_groups')) || {};
+
+      // Проверяем, появилось ли новое сообщение именно в наших каналах
+      if (sealedEnvelopes.length > oldPmCount && currentUser && sessionStorage.getItem('min_priv_jwk')) {
+        const newEnvelopes = sealedEnvelopes.slice(oldPmCount);
+        const myTags = new Set();
+
+        for (const uname of Object.keys(users)) {
+          if (uname === currentUser) continue;
+          const ch = await getSharedChannelCrypto(uname);
+          if (ch) myTags.add(ch.blindChannelTag);
+        }
+
+        // Играем звук, только если новый конверт адресован нам и не был отправлен только что нами самими
+        const hasIncomingForMe = newEnvelopes.some(env => myTags.has(env.tag));
+        if (hasIncomingForMe && !window._justSentPm && typeof playNotificationSound === 'function') {
+          playNotificationSound();
+        }
+      }
+    }
+
+    return changed;
+  } catch (e) {
+    return false;
+  }
+}
+
+    
+
+
+      const data = await res.json();
+      if (data !== undefined && data !== null) {
+        const freshStr = JSON.stringify(data);
+        if (localStorage.getItem(key) !== freshStr) {
+          localStorage.setItem(key, freshStr);
+          changed = true;
+        }
+      }
+    }
+
+    if (changed) {
       users = JSON.parse(localStorage.getItem('min_users')) || {};
       posts = JSON.parse(localStorage.getItem('min_posts')) || [];
       sealedEnvelopes = JSON.parse(localStorage.getItem('min_pm')) || [];
