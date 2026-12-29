@@ -154,6 +154,7 @@
       };
 
       document.getElementById('set-theme').value = currentSet.theme || 'classic';
+      previewTheme();
       document.getElementById('set-lang').value = currentSet.lang || 'ru';
       document.getElementById('set-autologout').value = String(currentSet.autoLogoutMin || 0);
       document.getElementById('set-hide-online').checked = !!currentSet.hideOnline;
@@ -166,12 +167,14 @@
         document.getElementById('pane-privacy').style.display = !isGen ? 'block' : 'none';
       }
 
-      function previewTheme() {
-        const val = document.getElementById('set-theme').value;
-        document.body.classList.remove('theme-olive', 'theme-ruby');
-        if (val === 'olive') document.body.classList.add('theme-olive');
-        if (val === 'ruby') document.body.classList.add('theme-ruby');
-      }
+function previewTheme() {
+  const val = document.getElementById('set-theme').value;
+  document.body.classList.remove('theme-olive', 'theme-ruby', 'theme-dark');
+
+  if (val === 'olive') document.body.classList.add('theme-olive');
+  if (val === 'ruby') document.body.classList.add('theme-ruby');
+  if (val === 'dark') document.body.classList.add('theme-dark');
+}
 
       function saveSettingsForm() {
         const updated = {
