@@ -48,19 +48,48 @@ async function saveData(key, data) {
   } catch (e) {}
 }
 
+const cloudEtags = {};
 
-async function syncFromCloud() {
+async function syncFromCloud(forceFull = false) {
   try {
     let changed = false;
 
     for (let i = 0; i < CLOUD_KEYS.length; i++) {
       const key = CLOUD_KEYS[i];
-      const res = await fetch(`${FIREBASE_URL}/${key}.json?t=${Date.now()}`);
-      if (!res.ok) continue;
+
+      // Тяжёлые ветки (ленту, посты и старые сообщения) в фоне не качаем целиком!
+      // Берём только последние 20 записей для сообщений, а ленту/посты грузим только при входе (forceFull)
+      let url = `${FIREBASE_URL}/${key}.json`;
+      if (key === 'min_pm') {
+        url += '?orderBy="$key"&limitToLast=20';
+      } else if ((key === 'min_feed_items' || key === 'min_posts') && !forceFull && sessionStorage.getItem(key)) {
+        continue; // Пропускаем фоновую перекачку картинок из ленты
+      }
+
+      const headers = { 'X-Firebase-ETag': 'true' };
+      if (!forceFull && cloudEtags[key] && sessionStorage.getItem(key)) {
+        headers['If-None-Match'] = cloudEtags[key];
+      }
+
+      const res = await fetch(url, { headers });
+      if (res.status === 304 || !res.ok) continue;
+
+      const newEtag = res.headers.get('ETag');
+      if (newEtag) cloudEtags[key] = newEtag;
 
       const data = await res.json();
       if (data !== undefined && data !== null) {
-        const freshStr = JSON.stringify(data);
+        let mergedData = data;
+
+        // Для сообщений аккуратно дописываем новые конверты к уже загруженным, не затирая историю
+        if (key === 'min_pm') {
+          const existingMap = JSON.parse(sessionStorage.getItem('min_pm_map') || '{}');
+          Object.assign(existingMap, data);
+          try { sessionStorage.setItem('min_pm_map', JSON.stringify(existingMap)); } catch (e) {}
+          mergedData = Object.values(existingMap);
+        }
+
+        const freshStr = JSON.stringify(mergedData);
         if (sessionStorage.getItem(key) !== freshStr) {
           try {
             sessionStorage.setItem(key, freshStr);
@@ -79,7 +108,6 @@ async function syncFromCloud() {
       friendLinks = Object.values(JSON.parse(sessionStorage.getItem('min_friends')) || []);
       groups = JSON.parse(sessionStorage.getItem('min_groups')) || {};
 
-      // Звук при входящем сообщении
       if (sealedEnvelopes.length > oldPmCount && currentUser && sessionStorage.getItem('min_priv_jwk')) {
         const newEnvelopes = sealedEnvelopes.slice(oldPmCount);
         const myTags = new Set();
@@ -102,6 +130,7 @@ async function syncFromCloud() {
     return false;
   }
 }
+
 
 setInterval(async () => {
   if (!currentUser || !sessionStorage.getItem('min_priv_jwk')) return;
