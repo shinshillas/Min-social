@@ -38,7 +38,7 @@
         <div id="uname-status" style="margin: -4px 0 8px 0; font-size: 10px;"></div>
 
         <label>Имя и Фамилия:</label>
-        <input type="text" id="reg-fullname" placeholder="Администратор" autocomplete="off">
+        <input type="text" id="reg-fullname" placeholder="Имя Фамилия" autocomplete="off">
 
         <label>Пароль:</label>
         <input type="password" id="reg-password" placeholder="Минимум 4 символа" autocomplete="new-password" onkeypress="if(event.key==='Enter') registerUser()">
@@ -53,6 +53,11 @@
   <script>
     if (typeof currentUser !== 'undefined' && currentUser && users[currentUser] && sessionStorage.getItem('min_priv_jwk')) {
       window.location.replace('profile.html');
+    }
+
+    // Подтягиваем актуальный список занятых ников сразу при открытии страницы
+    if (typeof syncFromCloud === 'function') {
+      syncFromCloud();
     }
 
     function checkUsernameAvailability() {
@@ -85,8 +90,10 @@
         if (!fullName || password.length < 4) { errEl.style.color = '#b00'; errEl.textContent = 'Укажите имя и пароль (от 4 символов).'; return; }
 
         errEl.style.color = '#2b587a';
-        errEl.textContent = 'Проверка юзернейма в облаке...';
-        await syncFromCloud();
+        errEl.textContent = 'Синхронизация с облачной базой...';
+        if (typeof syncFromCloud === 'function') {
+          await syncFromCloud();
+        }
 
         if (users[uname]) {
           errEl.style.color = '#b00';
@@ -94,7 +101,7 @@
           return;
         }
 
-        errEl.textContent = 'Генерация ключей шифрования и сохранение...';
+        errEl.textContent = 'Генерация ключей E2EE и сохранение в облако...';
 
         const salt = bufToB64(crypto.getRandomValues(new Uint8Array(16)));
         const { aesKey, authHash } = await deriveMasterKey(password, salt);
@@ -137,12 +144,14 @@
 
         errEl.style.color = '#2b587a';
         errEl.textContent = 'Подключение к облачной базе...';
-        await syncFromCloud();
+        if (typeof syncFromCloud === 'function') {
+          await syncFromCloud();
+        }
 
         const u = users[uname];
         if (!u || !u.salt) {
           errEl.style.color = '#b00';
-          errEl.textContent = 'Пользователь не найден.';
+          errEl.textContent = 'Пользователь не найден в общей базе.';
           return;
         }
 
@@ -174,7 +183,7 @@
         errEl.textContent = 'Ошибка входа: ' + err.message;
       }
     }
-
   </script>
 </body>
 </html>
+
