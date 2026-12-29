@@ -271,7 +271,18 @@ function padPayload(jsonStr) {
 
 // --- ЛИЧНЫЕ СООБЩЕНИЯ И СТАТУС НАБОРА ---
 async function encryptAndSealMessage(toUsername, text, imageB64) {
-  await syncFromCloud();
+  // Быстро обновляем только ветку сообщений вместо всей базы
+  try {
+    const res = await fetch(`${FIREBASE_URL}/min_pm.json?t=${Date.now()}`);
+    if (res.ok) {
+      const freshPm = await res.json();
+      if (freshPm) sealedEnvelopes = Object.values(freshPm);
+    }
+  } catch (e) {}
+
+  const channel = await getSharedChannelCrypto(toUsername);
+  if (!channel) throw new Error('Ключи не инициализированы');
+
   const channel = await getSharedChannelCrypto(toUsername);
   if (!channel) throw new Error('Ключи не инициализированы');
 
