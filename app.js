@@ -61,10 +61,16 @@ async function syncFromCloud(forceFull = false) {
       // Берём только последние 20 записей для сообщений, а ленту/посты грузим только при входе (forceFull)
       let url = `${FIREBASE_URL}/${key}.json`;
       if (key === 'min_pm') {
-        url += '?orderBy="$key"&limitToLast=20';
+        const lastKey = sessionStorage.getItem('min_pm_last_key');
+        if (lastKey) {
+          url += `?orderBy="$key"&startAfter="${encodeURIComponent(lastKey)}"`;
+        } else {
+          url += '?orderBy="$key"&limitToLast=30';
+        }
       } else if ((key === 'min_feed_items' || key === 'min_posts') && !forceFull && sessionStorage.getItem(key)) {
-        continue; // Пропускаем фоновую перекачку картинок из ленты
+        continue;
       }
+
 
       const headers = { 'X-Firebase-ETag': 'true' };
       if (!forceFull && cloudEtags[key] && sessionStorage.getItem(key)) {
@@ -83,11 +89,16 @@ async function syncFromCloud(forceFull = false) {
 
         // Для сообщений аккуратно дописываем новые конверты к уже загруженным, не затирая историю
         if (key === 'min_pm') {
+          const keys = Object.keys(data).sort();
+          if (keys.length > 0) {
+            sessionStorage.setItem('min_pm_last_key', keys[keys.length - 1]);
+          }
           const existingMap = JSON.parse(sessionStorage.getItem('min_pm_map') || '{}');
           Object.assign(existingMap, data);
           try { sessionStorage.setItem('min_pm_map', JSON.stringify(existingMap)); } catch (e) {}
           mergedData = Object.values(existingMap);
         }
+
 
         const freshStr = JSON.stringify(mergedData);
         if (sessionStorage.getItem(key) !== freshStr) {
