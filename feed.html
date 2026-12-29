@@ -579,10 +579,10 @@
               ${item.text ? `<div style="margin: 4px 0; white-space: pre-wrap;">${escapeHTML(item.text)}</div>` : ''}
               ${item.media ? `<img src="${item.media}" class="post-img">` : ''}
               ${pollHTML}
-              <div class="post-footer">
                 <div>
                   <span>${item.time}</span>
-                  ${item.author === currentUser && !item.isFromWall ? ` | <a onclick="deleteFeedPost(${item.id})">удалить</a>` : ''}
+                  ${((item.author === currentUser || (typeof isAdmin === 'function' && isAdmin())) && !item.isFromWall) ? ` | <a onclick="deleteFeedPost(${item.id})">удалить</a>` : ''}
+                  <a onclick="repostToMyWall(${item.id})" style="margin-left: 8px;">↪ Поделиться</a>
                 </div>
                 ${!item.isFromWall ? `
                   <div class="rating-box" title="Рейтинг записи">
